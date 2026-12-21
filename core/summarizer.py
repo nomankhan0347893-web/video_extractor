@@ -1,13 +1,8 @@
-from langchain_mistralai import ChatMistralAI
+from core.llm import get_llm
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.runnables import RunnablePassthrough, RunnableLambda
-
-import os 
-
-def get_llm():
-    return ChatMistralAI(model = "mistral-small-latest", mistral_api_key = os.getenv("MISTRAL_API_KEY"),temperature=0.3)
 
 
 def split_transcript(transcript: str) -> list:
@@ -23,7 +18,7 @@ def summarize(transcript : str) -> str:
 
     map_prompt = ChatPromptTemplate.from_messages(
         [
-        ("system", "Summarize this portion of a meeting transcript concisely."),
+        ("system", "Summarize this portion of a video transcript concisely."),
         ("human", "{text}"),
     ]
     )
@@ -40,8 +35,8 @@ def summarize(transcript : str) -> str:
         [
         (
             "system",
-            "You are an expert meeting summarizer. Combine these partial summaries "
-            "into one final professional meeting summary in bullet points.",
+            "Combine these partial video summaries into concise notes in the language of the transcript. "
+            "Use short topic headings ending with a colon on separate lines, followed by one fact per line. No Markdown, bullets, overall title or closing remarks. Only include supported claims.",
         ),
         ("human", "{text}"),
     ]
@@ -63,7 +58,7 @@ def generate_title(transcipt : str) -> str:
         ChatPromptTemplate.from_messages([
              (
                 "system",
-                "Based on the meeting transcript, generate a short professional meeting title "
+                "Based on the video transcript, generate a short plain text video title "
                 "(max 8 words). Only return the title, nothing else.",
             ),
             ("human", "{text}"),

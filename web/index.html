@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReelNote · Video to text</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+<header><a href="/" class="brand"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><path fill="#137564" d="M1 11Q1 2 10 2H30Q39 2 39 11V26Q39 35 30 35H15L5 40V34Q1 32 1 26Z"/><path fill="white" d="M15 10L29 18.5 15 27Z"/></svg>ReelNote</a>
+<button id="help"><i data-icon="help"></i>How it works</button></header>
+<main>
+<section id="home">
+<div class="hero">
+<canvas aria-hidden="true"></canvas>
+<div class="intro">
+<h1>Turn videos into <em>notes.</em></h1>
+<p>Get a transcript, a clear summary, and answers to your questions.</p>
+<form id="analysis">
+<div class="tabs"><button type="button" aria-pressed="true" id="youtube"><svg width="22" height="18" viewBox="0 0 24 18"><rect y="1" width="24" height="16" rx="5" fill="#ed3838"/><path fill="white" d="M10 5L16 9 10 13Z"/></svg>YouTube link</button><button type="button" id="upload" aria-pressed="false"><i data-icon="upload"></i>Upload file</button></div>
+<label class="source"><i data-icon="link"></i><input name="url" required placeholder="Paste a YouTube link here" aria-label="YouTube link"><button type="button" id="paste"><i data-icon="paste"></i>Paste</button></label>
+<label class="source" hidden><input type="file" name="file" aria-label="Video or audio file" accept=".mp4,.mov,.mkv,.webm,.mp3,.wav,.m4a" required disabled></label>
+<div class="row"><label class="language"><i data-icon="globe"></i><select name="language" aria-label="Spoken language"><option value="english">English</option><option value="hinglish">Hinglish → English</option></select></label>
+<button class="primary">Analyze video <i data-icon="arrow"></i></button></div>
+<div role="status" id="status"></div>
+</form></div></div>
+<div class="features">
+<article><i data-icon="text"></i><div><h3>Full transcript</h3>Read, copy, or download the spoken words.</div></article>
+<article><i data-icon="stars"></i><div><h3>Smart summary</h3>Review key points, decisions, and next steps.</div></article>
+<article><i data-icon="chat"></i><div><h3>Video chat</h3>Ask questions and get answers from the video.</div></article>
+</div></section>
+<section hidden id="results">
+<button id="back">← New video</button><h2 id="title"></h2><p id="warning"></p>
+<div class="columns">
+<section class="panel"><div class="tabs" id="views"></div>
+<div class="tools"><input type="search" id="find" aria-label="Search current notes" placeholder="Search this tab"><output id="count"></output><button id="next" hidden>Next</button><button id="copy"><i data-icon="copy"></i>Copy</button><button id="download"><i data-icon="download"></i>Download</button></div>
+<div id="notes" tabindex="0"></div><div id="quiz" hidden></div></section>
+<section class="panel chat"><div class="row"><h3>Video chat</h3><button id="clear">Clear chat</button></div>
+<div id="prompts"></div><div id="messages" aria-live="polite"></div>
+<form id="chat"><input required maxlength="2000" aria-label="Question" placeholder="Ask about this video…"><button class="primary" aria-label="Send question"><i data-icon="arrow"></i></button></form></section>
+</div></section>
+</main>
+<dialog><form method="dialog"><button aria-label="Close">✕</button></form><h2>How it works</h2>
+<ol><li>Paste a public YouTube video link or upload an MP4, MOV, MKV, WebM, MP3, M4A or WAV file.</li>
+<li>Choose English for Groq transcription or Hinglish to translate speech into English with Sarvam.</li>
+<li>Select <b>Analyze video</b>. Longer videos may take several minutes. Keep this tab open.</li>
+<li>Read your notes, ask questions or open Quiz to test yourself. Save your notes before starting another video or refreshing.</li></ol>
+<small>Groq processes English audio, transcript text, and questions. Only submit content you have permission to share.</small></dialog>
+</html>

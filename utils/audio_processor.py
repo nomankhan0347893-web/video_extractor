@@ -5,8 +5,8 @@ import os
 DOWNLOAD_DIR = 'downloades'
 os.makedirs(DOWNLOAD_DIR,exist_ok = True)
 
-def download_youtube_audio(url :str) ->str:
-    output_path = os.path.join(DOWNLOAD_DIR, "%(title)s.%(ext)s")
+def download_youtube_audio(url :str, directory=DOWNLOAD_DIR) ->str:
+    output_path = os.path.join(directory, "%(id)s.%(ext)s")
     ydl_opts = {
         "format": "bestaudio/best",
         "outtmpl": output_path,
@@ -18,10 +18,12 @@ def download_youtube_audio(url :str) ->str:
             }
         ],
         "quiet": True,
+        "noplaylist": True,
+        "js_runtimes": {"node": {}, "deno": {}},
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
-        filename = ydl.prepare_filename(info).replace(".webm", ".wav").replace(".m4a", ".wav")
+        filename = os.path.splitext(ydl.prepare_filename(info))[0] + ".wav"
     return filename
 
 
@@ -36,9 +38,9 @@ def convert_to_wav(input_path: str) -> str:
 
 
 
-def chunk_audio(wav_path : str , chunk_minutes : int = 10) -> list:
+def chunk_audio(wav_path : str , chunk_minutes: float = 10) -> list:
     audio = AudioSegment.from_wav(wav_path)
-    chunk_ms = chunk_minutes * 60 * 1000 
+    chunk_ms = int(chunk_minutes * 60 * 1000)
 
     chunks = []
 
@@ -51,15 +53,15 @@ def chunk_audio(wav_path : str , chunk_minutes : int = 10) -> list:
     
     return chunks
 
-def process_input(source: str) -> list:
+def process_input(source: str, directory=DOWNLOAD_DIR, *, chunk_minutes: float = 10) -> list:
     if source.startswith("http://") or source.startswith("https://"):
         print("Detected YouTube URL. Downloading audio...")
-        wav_path = download_youtube_audio(source)
+        wav_path = download_youtube_audio(source, directory)
     else:
         print("Detected local file. Converting to WAV...")
         wav_path = convert_to_wav(source)
 
     print("Chunking audio...")
-    chunks = chunk_audio(wav_path)
+    chunks = chunk_audio(wav_path, chunk_minutes)
     print(f"Audio ready — {len(chunks)} chunk(s) created.")
     return chunks
