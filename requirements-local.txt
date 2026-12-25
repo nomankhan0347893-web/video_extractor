@@ -1,0 +1,5 @@
+-r requirements.txt
+# Optional local semantic search and CLI vector database
+langchain-community>=0.4.1
+langchain-chroma
+sentence-transformers>=3

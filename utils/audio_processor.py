@@ -3,37 +3,36 @@ from pydub import AudioSegment
 import os
 
 DOWNLOAD_DIR = 'downloades'
-os.makedirs(DOWNLOAD_DIR,exist_ok = True)
+import shutil
+import subprocess
 
 def download_youtube_audio(url :str, directory=DOWNLOAD_DIR) ->str:
+    os.makedirs(directory, exist_ok=True)
     output_path = os.path.join(directory, "%(id)s.%(ext)s")
     ydl_opts = {
         "format": "bestaudio/best",
         "outtmpl": output_path,
-        "postprocessors": [
-            {
-                "key": "FFmpegExtractAudio",
-                "preferredcodec": "wav",
-                "preferredquality": "192",
-            }
-        ],
         "quiet": True,
         "noplaylist": True,
         "js_runtimes": {"node": {}, "deno": {}},
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
-        filename = os.path.splitext(ydl.prepare_filename(info))[0] + ".wav"
-    return filename
+        filename = ydl.prepare_filename(info)
+    return convert_to_wav(filename)
 
 
 
 def convert_to_wav(input_path: str) -> str:
-    """Convert any audio/video file to WAV format using pydub."""
     output_path = os.path.splitext(input_path)[0] + "_converted.wav"
-    audio = AudioSegment.from_file(input_path)
-    audio = audio.set_channels(1).set_frame_rate(16000) #16khz
-    audio.export(output_path, format="wav")
+    executable = shutil.which("ffmpeg")
+    if not executable:
+        from imageio_ffmpeg import get_ffmpeg_exe
+        executable = get_ffmpeg_exe()
+    subprocess.run([
+        executable, "-nostdin", "-loglevel", "error", "-y", "-i", input_path,
+        "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", output_path
+    ], check=True)
     return output_path
 
 

@@ -129,7 +129,8 @@ async def analyze(request):
             return error("Set GROQ_API_KEY in .env to transcribe English audio.")
         if language == "hinglish" and not os.getenv("SARVAM_API_KEY"):
             return error("Set SARVAM_API_KEY in .env to translate Hinglish.")
-        directory = WEB.parent / "downloads" / secrets.token_hex(16)
+        root = Path("/tmp") if os.getenv("VERCEL") else WEB.parent / "downloads"
+        directory = root / secrets.token_hex(16)
         directory.mkdir(parents=True)
         try:
             upload = form.get("file")

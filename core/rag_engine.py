@@ -2,7 +2,8 @@ from core.llm import get_llm
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough, RunnableLambda
-from core.vector_store import build_vector_store, load_vector_store, get_retriever
+from importlib.util import find_spec
+import re
 
 
 def format_docs(docs):
@@ -10,16 +11,29 @@ def format_docs(docs):
 
 def build_rag_chain(transcript: str, *, ephemeral=False):
 
-    if ephemeral:
-        from langchain_core.vectorstores import InMemoryVectorStore
+    if ephemeral and not find_spec("sentence_transformers"):
         from langchain_text_splitters import RecursiveCharacterTextSplitter
-        from core.vector_store import get_embeddings
-        chunks = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-        vector_store = InMemoryVectorStore.from_texts(chunks.split_text(transcript), get_embeddings())
-    else:
-        vector_store = build_vector_store(transcript)
+        chunks = RecursiveCharacterTextSplitter(chunk_size=1800, chunk_overlap=150).split_text(transcript)
 
-    retriever = get_retriever(vector_store, k = 4)
+        def select_context(question):
+            if len(transcript) <= 12000:
+                return transcript
+            terms = set(re.findall(r"\w{3,}", question.casefold()))
+            def relevance(chunk):
+                return len(terms.intersection(re.findall(r"\w+", chunk.casefold())))
+            return "\n\n".join(sorted(chunks, key=relevance, reverse=True)[:6])
+
+        context = RunnableLambda(select_context)
+    else:
+        from core.vector_store import build_vector_store, get_embeddings, get_retriever
+        if ephemeral:
+            from langchain_core.vectorstores import InMemoryVectorStore
+            from langchain_text_splitters import RecursiveCharacterTextSplitter
+            chunks = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+            vector_store = InMemoryVectorStore.from_texts(chunks.split_text(transcript), get_embeddings())
+        else:
+            vector_store = build_vector_store(transcript)
+        context = get_retriever(vector_store, k=4) | RunnableLambda(format_docs)
 
     llm = get_llm()
 
@@ -46,7 +60,7 @@ Context from video transcript:
 
     rag_chain = (
 
-        {"context" : retriever | RunnableLambda(format_docs),
+        {"context" : context,
          "question": RunnablePassthrough()
          }
          |prompt|llm|StrOutputParser()
@@ -56,8 +70,9 @@ Context from video transcript:
 
 
 def load_rag_chain():
+    from core.vector_store import load_vector_store, get_retriever
     vector_store = load_vector_store()
-    retriver = get_retriever()
+    retriver = get_retriever(vector_store)
 
     llm = get_llm()
     prompt = ChatPromptTemplate.from_messages([
