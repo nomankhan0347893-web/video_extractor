@@ -58,7 +58,8 @@ def get_captions(url, language):
             return text, code
     except Exception as exc:
         logging.warning("YouTube captions unavailable (%s)", type(exc).__name__)
-    key = os.getenv("SUPADATA_API_KEY")
+    # The yq1w deployment has a sensitive variable whose name Vercel cannot edit.
+    key = os.getenv("SUPADATA_API_KEY") or os.getenv("SUPADATA_API_KE")
     if key:
         try:
             return hosted_captions(url, preferred, key)
