@@ -60,9 +60,24 @@ def pipeline(source, language, directory):
         from core.extractor import extract_action_items, extract_key_decisions, extract_questions
         from core.rag_engine import build_rag_chain
 
-        if language == "text":
-            transcript = source
-        else:
+        transcript = source if language == "text" else ""
+        if language != "text" and source.startswith("https://"):
+            from core.captions import get_captions, translate_captions
+            stage = "Checking YouTube captions"
+            yield event(stage=stage)
+            transcript, code = get_captions(source, language)
+            if transcript and code != "en":
+                stage = "Translating captions to English"
+                yield event(stage=stage)
+                translated = []
+                for part in translate_captions(transcript):
+                    translated.append(part)
+                    yield event(stage=f"{stage} · {len(translated)} sections complete")
+                transcript = " ".join(translated)
+        if not transcript:
+            if language == "hinglish" and not os.getenv("SARVAM_API_KEY"):
+                yield event(error="No usable captions found. Set SARVAM_API_KEY to translate audio.")
+                return
             stage = "Preparing audio"
             yield event(stage=stage)
             chunk_minutes = SARVAM_PIECE_SECONDS / 60 if language == "hinglish" else 1
@@ -129,10 +144,8 @@ async def analyze(request):
         language = form.get("language")
         if language not in ("english", "hinglish", "text"):
             return error("Choose English or Hinglish.")
-        if language in ("english", "text") and not os.getenv("GROQ_API_KEY"):
-            return error("Set GROQ_API_KEY in .env to transcribe English audio.")
-        if language == "hinglish" and not os.getenv("SARVAM_API_KEY"):
-            return error("Set SARVAM_API_KEY in .env to translate Hinglish.")
+        if not os.getenv("GROQ_API_KEY"):
+            return error("Set GROQ_API_KEY to analyze videos.")
         root = Path("/tmp") if os.getenv("VERCEL") else WEB.parent / "downloads"
         directory = root / secrets.token_hex(16)
         directory.mkdir(parents=True)
