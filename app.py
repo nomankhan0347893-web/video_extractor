@@ -60,18 +60,21 @@ def pipeline(source, language, directory):
         from core.extractor import extract_action_items, extract_key_decisions, extract_questions
         from core.rag_engine import build_rag_chain
 
-        stage = "Preparing audio"
-        yield event(stage=stage)
-        chunk_minutes = SARVAM_PIECE_SECONDS / 60 if language == "hinglish" else 1
-        chunks = process_input(source, directory, chunk_minutes=chunk_minutes)
-        stage = "Translating to English" if language == "hinglish" else "Transcribing audio"
-        parts = []
-        total = len(chunks)
-        yield event(stage=f"{stage} · 0 of {total} segments")
-        for completed, chunk in enumerate(chunks, start=1):
-            parts.append(transcribe_chunk(chunk, language).strip())
-            yield event(stage=f"{stage} · {completed} of {total} segments")
-        transcript = " ".join(part for part in parts if part)
+        if language == "text":
+            transcript = source
+        else:
+            stage = "Preparing audio"
+            yield event(stage=stage)
+            chunk_minutes = SARVAM_PIECE_SECONDS / 60 if language == "hinglish" else 1
+            chunks = process_input(source, directory, chunk_minutes=chunk_minutes)
+            stage = "Translating to English" if language == "hinglish" else "Transcribing audio"
+            parts = []
+            total = len(chunks)
+            yield event(stage=f"{stage} · 0 of {total} segments")
+            for completed, chunk in enumerate(chunks, start=1):
+                parts.append(transcribe_chunk(chunk, language).strip())
+                yield event(stage=f"{stage} · {completed} of {total} segments")
+            transcript = " ".join(part for part in parts if part)
         if not transcript.strip():
             yield event(error="No speech detected. Try a video with clearer audio.")
             return
@@ -104,10 +107,11 @@ def pipeline(source, language, directory):
         except Exception:
             logging.exception(stage)
         yield event(result=result)
-    except Exception:
+    except Exception as exc:
         logging.exception(stage)
         if stage == "Preparing audio" and source.startswith("https://"):
-            yield event(error="Could not download audio from YouTube. Check your network and whether the video plays without signing in, or upload a file.")
+            reason = "YouTube requested human verification from our server." if "not a bot" in str(exc).lower() else "The server could not prepare this YouTube video."
+            yield event(error=reason + " Choose Paste transcript to use YouTube’s Show transcript text, or upload a file.")
         else:
             yield event(error=f"{stage} failed. Check the video and server log, then try again.")
 
@@ -123,9 +127,9 @@ async def analyze(request):
         return error("Another video is processing. Please try again shortly.", 409)
     async with request.form(max_files=1, max_fields=3) as form:
         language = form.get("language")
-        if language not in ("english", "hinglish"):
+        if language not in ("english", "hinglish", "text"):
             return error("Choose English or Hinglish.")
-        if language == "english" and not os.getenv("GROQ_API_KEY"):
+        if language in ("english", "text") and not os.getenv("GROQ_API_KEY"):
             return error("Set GROQ_API_KEY in .env to transcribe English audio.")
         if language == "hinglish" and not os.getenv("SARVAM_API_KEY"):
             return error("Set SARVAM_API_KEY in .env to translate Hinglish.")
@@ -134,7 +138,11 @@ async def analyze(request):
         directory.mkdir(parents=True)
         try:
             upload = form.get("file")
-            if isinstance(upload, UploadFile):
+            if language == "text":
+                source = str(form.get("transcript", "")).strip()
+                if not 1 <= len(source) <= 100000:
+                    return error("Paste a transcript of up to 100,000 characters.")
+            elif isinstance(upload, UploadFile):
                 suffix = Path(upload.filename or "").suffix.lower()
                 if suffix not in {".mp4", ".mov", ".webm", ".mkv", ".wav", ".mp3", ".m4a"}:
                     return error("Choose a supported video or audio file.")

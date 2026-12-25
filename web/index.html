@@ -15,9 +15,11 @@
 <h1>Turn videos into <em>notes.</em></h1>
 <p>Get a transcript, a clear summary, and answers to your questions.</p>
 <form id="analysis">
-<div class="tabs"><button type="button" aria-pressed="true" id="youtube"><svg width="22" height="18" viewBox="0 0 24 18"><rect y="1" width="24" height="16" rx="5" fill="#ed3838"/><path fill="white" d="M10 5L16 9 10 13Z"/></svg>YouTube link</button><button type="button" id="upload" aria-pressed="false"><i data-icon="upload"></i>Upload file</button></div>
+<div class="tabs"><button type="button" aria-pressed="true" id="youtube"><svg width="22" height="18" viewBox="0 0 24 18"><rect y="1" width="24" height="16" rx="5" fill="#ed3838"/><path fill="white" d="M10 5L16 9 10 13Z"/></svg>YouTube link</button><button type="button" id="upload" aria-pressed="false"><i data-icon="upload"></i>Upload file</button><button type="button" aria-pressed="false" id="textMode">Paste transcript</button></div>
 <label class="source"><i data-icon="link"></i><input name="url" required placeholder="Paste a YouTube link here" aria-label="YouTube link"><button type="button" id="paste"><i data-icon="paste"></i>Paste</button></label>
 <label class="source" hidden><input type="file" name="file" aria-label="Video or audio file" accept=".mp4,.mov,.mkv,.webm,.mp3,.wav,.m4a" required disabled></label>
+<label id="textSource" hidden>Open the video description on YouTube, select Show transcript and paste the text below.
+<textarea name="transcript" required disabled maxlength="100000" rows="5" placeholder="Paste transcript here"></textarea></label>
 <div class="row"><label class="language"><i data-icon="globe"></i><select name="language" aria-label="Spoken language"><option value="english">English</option><option value="hinglish">Hinglish → English</option></select></label>
 <button class="primary">Analyze video <i data-icon="arrow"></i></button></div>
 <div role="status" id="status"></div>

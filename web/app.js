@@ -18,15 +18,18 @@ for (const icon of document.querySelectorAll('i')) {
 
 const form = $('analysis'), chat = $('chat')
 $('help').onclick = () => document.querySelector('dialog').showModal()
-function mode(upload) {
-  $('youtube').ariaPressed = String(!upload)
-  $('upload').ariaPressed = String(upload)
-  form.elements.url.parentElement.hidden = form.elements.url.disabled = upload
-  form.elements.file.parentElement.hidden = form.elements.file.disabled = !upload
+function mode(type) {
+  for (const [tab, field] of [['youtube','url'], ['upload','file'], ['textMode','transcript']]) {
+    $(tab).ariaPressed = String(type === tab)
+    const input = form.elements[field]
+    input.parentElement.hidden = input.disabled = type !== tab
+  }
+  const textMode = type === 'textMode'
+  form.elements.language.parentElement.hidden = textMode
+  form.querySelector('.primary').firstChild.textContent = textMode ? 'Analyze transcript ' : 'Analyze video '
   $('status').textContent = ''
 }
-$('youtube').onclick = () => mode(false)
-$('upload').onclick = () => mode(true)
+for (const tab of ['youtube','upload','textMode']) $(tab).onclick = () => mode(tab)
 $('paste').onclick = async () => {
   try { form.elements.url.value = await navigator.clipboard.readText() }
   catch { $('status').textContent = 'Use your device’s paste command in the link field.' }
@@ -37,10 +40,11 @@ let video
 form.onsubmit = async e => {
   e.preventDefault()
   const body = new FormData(form)
+  if (body.has('transcript')) body.set('language', 'text')
   form.ariaBusy = 'true'
   const controls = [...form.elements].filter(el => !el.disabled)
   controls.forEach(el => el.disabled = true)
-  $('status').textContent = 'Sending video…'
+  $('status').textContent = body.has('transcript') ? 'Sending transcript…' : 'Sending video…'
   try {
     const response = await fetch('/api/analyze', {method:'POST', headers:{'X-ReelNote':'1'}, body})
     if (!response.ok) throw Error((await response.json()).error)
@@ -298,7 +302,7 @@ $('back').onclick = () => {
   $('results').hidden = true
   $('home').hidden = false
   form.reset()
-  mode(false)
+  mode('youtube')
   form.elements.url.focus()
 }
 $('copy').onclick = async () => {
